@@ -2,11 +2,13 @@
 node_modules/
 */node_modules/
 
-# Environment variables
+# Environment variables (Protect all secret files)
 .env
-.env.local
+.env.*
+!.env.template
 */.env
-*/.env.local
+*/.env.*
+!*/.env.template
 
 # Production build outputs
 dist/
@@ -14,12 +16,26 @@ dist/
 build/
 */build/
 
-# Local uploaded media files (optional to ignore)
+# Local uploaded media files
 backend/uploads/
-complete-backend/uploads/
+*/uploads/
+
+# IDE & Editor directories
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
 
 # OS specific files
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
 Thumbs.db
 
 # Logs
@@ -27,3 +43,5 @@ Thumbs.db
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
