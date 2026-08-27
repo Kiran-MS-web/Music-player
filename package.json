@@ -1,0 +1,25 @@
+{
+  "name": "melodia-music-app",
+  "version": "1.0.0",
+  "description": "Melodia - Full-Stack MERN Music Streaming Platform",
+  "scripts": {
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "install:backend": "npm --prefix backend install",
+    "install:frontend": "npm --prefix frontend install",
+    "install:all": "npm run install:backend && npm run install:frontend",
+    "seed": "node backend/src/db/seed.js"
+  },
+  "keywords": [
+    "music",
+    "spotify-clone",
+    "mern",
+    "react",
+    "express",
+    "mongodb",
+    "audio-streaming"
+  ],
+  "author": "",
+  "license": "ISC"
+}
