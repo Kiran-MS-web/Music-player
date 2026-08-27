@@ -60,6 +60,23 @@ export function PlayerProvider({ children }) {
     };
   }, [isRepeat, queue, currentIndex, isShuffle]);
 
+function resolveAudioUri(uri) {
+  if (!uri) return '';
+  if (uri.startsWith('https://')) return uri;
+
+  const backendHost = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '');
+
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(uri)) {
+    return uri.replace(/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/, backendHost);
+  }
+
+  if (uri.startsWith('/')) {
+    return `${backendHost}${uri}`;
+  }
+
+  return uri;
+}
+
   const playTrack = async (track, trackList = []) => {
     if (!track || !track.uri) return;
     const audio = audioRef.current;
@@ -73,14 +90,15 @@ export function PlayerProvider({ children }) {
       setCurrentIndex(0);
     }
 
-    setCurrentTrack(track);
+    const resolvedUri = resolveAudioUri(track.uri);
+    setCurrentTrack({ ...track, uri: resolvedUri });
 
     try {
       // Pause any existing playback safely before switching sources
       audio.pause();
 
-      if (audio.src !== track.uri) {
-        audio.src = track.uri;
+      if (audio.src !== resolvedUri) {
+        audio.src = resolvedUri;
         audio.load();
       }
 

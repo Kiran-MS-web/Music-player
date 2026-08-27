@@ -1,27 +1,37 @@
 const fs = require('fs');
 const path = require('path');
 
-let ImageKitClient = null;
-try {
-    if (process.env.IMAGEKIT_PRIVATE_KEY && process.env.IMAGEKIT_PUBLIC_KEY && process.env.IMAGEKIT_URL_ENDPOINT) {
-        const { ImageKit } = require("@imagekit/nodejs");
-        ImageKitClient = new ImageKit({
-            privateKey: process.env.IMAGEKIT_PRIVATE_KEY,
-            publicKey: process.env.IMAGEKIT_PUBLIC_KEY,
-            urlEndpoint: process.env.IMAGEKIT_URL_ENDPOINT,
-        });
+function getImageKitInstance() {
+    const privateKey = process.env.IMAGEKIT_PRIVATE_KEY;
+    const publicKey = process.env.IMAGEKIT_PUBLIC_KEY;
+    const urlEndpoint = process.env.IMAGEKIT_URL_ENDPOINT;
+
+    if (!privateKey || !publicKey || !urlEndpoint) {
+        return null;
     }
-} catch (e) {
-    console.warn("ImageKit initialization note:", e.message);
+
+    try {
+        const ImageKit = require("@imagekit/nodejs");
+        return new ImageKit({
+            privateKey: privateKey.trim(),
+            publicKey: publicKey.trim(),
+            urlEndpoint: urlEndpoint.trim(),
+        });
+    } catch (e) {
+        console.warn("ImageKit initialization note:", e.message);
+        return null;
+    }
 }
 
 // Uploads a file (buffer/base64) to ImageKit or saves to local disk as fallback
 async function uploadFile(fileBuffer, originalName = "track.mp3", folder = "music") {
+    const ik = getImageKitInstance();
+
     // If ImageKit credentials are valid and active, try ImageKit upload
-    if (ImageKitClient && process.env.IMAGEKIT_PRIVATE_KEY && !process.env.IMAGEKIT_PRIVATE_KEY.includes('sample')) {
+    if (ik) {
         try {
             const base64File = Buffer.isBuffer(fileBuffer) ? fileBuffer.toString('base64') : fileBuffer;
-            const result = await ImageKitClient.files.upload({
+            const result = await ik.files.upload({
                 file: base64File,
                 fileName: "melodia_" + Date.now() + "_" + originalName.replace(/\s+/g, "_"),
                 folder: `melodia/${folder}`
@@ -30,7 +40,7 @@ async function uploadFile(fileBuffer, originalName = "track.mp3", folder = "musi
                 return { url: result.url };
             }
         } catch (err) {
-            console.warn("ImageKit upload error, using local storage fallback:", err.message);
+            console.error("ImageKit upload failed, falling back to local server storage:", err.message);
         }
     }
 
@@ -47,7 +57,16 @@ async function uploadFile(fileBuffer, originalName = "track.mp3", folder = "musi
     const buffer = Buffer.isBuffer(fileBuffer) ? fileBuffer : Buffer.from(fileBuffer, 'base64');
     fs.writeFileSync(filePath, buffer);
 
-    const host = `http://localhost:${process.env.PORT || 5000}`;
+    let host = process.env.RENDER_EXTERNAL_URL || process.env.BACKEND_URL;
+    if (!host) {
+        if (process.env.NODE_ENV === 'production') {
+            host = 'https://music-player-oek9.onrender.com';
+        } else {
+            host = `http://localhost:${process.env.PORT || 5000}`;
+        }
+    }
+    host = host.replace(/\/$/, '');
+
     return {
         url: `${host}/uploads/${folder}/${safeName}`,
         localPath: filePath

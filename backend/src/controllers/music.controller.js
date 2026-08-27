@@ -2,6 +2,32 @@ const musicModel = require("../models/music.model");
 const albumModel = require("../models/album.model");
 const { uploadFile } = require("../services/storage.service");
 
+function getPublicHost() {
+    let host = process.env.RENDER_EXTERNAL_URL || process.env.BACKEND_URL;
+    if (!host) {
+        if (process.env.NODE_ENV === 'production') {
+            host = 'https://music-player-oek9.onrender.com';
+        } else {
+            host = `http://localhost:${process.env.PORT || 5000}`;
+        }
+    }
+    return host.replace(/\/$/, '');
+}
+
+function normalizeTrack(track) {
+    if (!track) return track;
+    const doc = track.toObject ? track.toObject() : { ...track };
+    const publicHost = getPublicHost();
+
+    if (doc.uri && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(doc.uri)) {
+        doc.uri = doc.uri.replace(/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/, publicHost);
+    }
+    if (doc.coverImage && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(doc.coverImage)) {
+        doc.coverImage = doc.coverImage.replace(/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/, publicHost);
+    }
+    return doc;
+}
+
 // Create / Upload a new song track (Artist only)
 async function createMusic(req, res) {
     try {
@@ -46,7 +72,7 @@ async function createMusic(req, res) {
 
         return res.status(201).json({
             message: "Music uploaded successfully",
-            music: populated
+            music: normalizeTrack(populated)
         });
     } catch (err) {
         console.error("Create music error:", err);
@@ -127,7 +153,7 @@ async function getAllMusics(req, res) {
 
         return res.status(200).json({
             message: "Musics fetched successfully",
-            musics
+            musics: musics.map(normalizeTrack)
         });
     } catch (err) {
         console.error("Get all musics error:", err);
@@ -144,7 +170,7 @@ async function getMyMusics(req, res) {
 
         return res.status(200).json({
             message: "Artist musics fetched successfully",
-            musics
+            musics: musics.map(normalizeTrack)
         });
     } catch (err) {
         console.error("Get my musics error:", err);
