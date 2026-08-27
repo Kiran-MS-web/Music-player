@@ -42,6 +42,19 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 app.use('/api/auth', authRoutes);
 app.use('/api/music', musicRoutes);
 
+// Root endpoint
+app.get('/', (req, res) => {
+    res.status(200).json({
+        name: 'Melodia Music API',
+        status: 'online',
+        endpoints: {
+            health: '/api/health',
+            music: '/api/music',
+            auth: '/api/auth'
+        }
+    });
+});
+
 // Health check endpoint
 app.get('/api/health', (req, res) => {
     res.status(200).json({ status: 'ok', message: 'Melodia Music Server is running' });
