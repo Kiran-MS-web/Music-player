@@ -60,13 +60,13 @@ export function PlayerProvider({ children }) {
     };
   }, [isRepeat, queue, currentIndex, isShuffle]);
 
-  const playTrack = (track, trackList = []) => {
-    if (!track) return;
+  const playTrack = async (track, trackList = []) => {
+    if (!track || !track.uri) return;
     const audio = audioRef.current;
 
     if (trackList.length > 0) {
       setQueue(trackList);
-      const idx = trackList.findIndex((t) => t._id === track._id || t.id === track.id);
+      const idx = trackList.findIndex((t) => (t._id && track._id && t._id === track._id) || (t.id && track.id && t.id === track.id));
       setCurrentIndex(idx !== -1 ? idx : 0);
     } else if (queue.length === 0) {
       setQueue([track]);
@@ -74,21 +74,39 @@ export function PlayerProvider({ children }) {
     }
 
     setCurrentTrack(track);
-    audio.src = track.uri;
-    audio.load();
-    audio.play().catch((err) => {
-      console.error('Audio play error:', err);
-    });
+
+    try {
+      // Pause any existing playback safely before switching sources
+      audio.pause();
+
+      if (audio.src !== track.uri) {
+        audio.src = track.uri;
+        audio.load();
+      }
+
+      await audio.play();
+    } catch (err) {
+      // AbortError occurs when a newer play request interrupts an in-flight one - safe to ignore
+      if (err.name !== 'AbortError') {
+        console.warn('Audio playback notice:', err.message || err);
+      }
+    }
   };
 
-  const togglePlay = () => {
+  const togglePlay = async () => {
     const audio = audioRef.current;
     if (!currentTrack) return;
 
     if (isPlaying) {
       audio.pause();
     } else {
-      audio.play().catch(console.error);
+      try {
+        await audio.play();
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          console.warn('Audio playback notice:', err.message || err);
+        }
+      }
     }
   };
 
